@@ -1,0 +1,10 @@
+{
+  "name": "Mag Load Progression",
+  "author": "白丝小猫娘 <whitesocks_crs@outlook.com>",
+  "license": "MIT",
+  "version": "0.1.0",
+  "sptVersion": "~4.1.0",
+  "modGuid": "com.work.magloadprogression",
+  "description": "纯服务端调整弹匣训练精英的逐发装填加速强度：内存修改 globals 的 LoadTimeSpeedProgress，不修改磁盘数据库，不需要客户端插件。",
+  "url": "https://github.com/WS-CatGirl/SPT-MagLoadProgression"
+}

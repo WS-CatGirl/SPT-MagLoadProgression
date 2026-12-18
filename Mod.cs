@@ -14,11 +14,11 @@ using SPTarkov.Server.Core.Models.Spt.Tables;
 namespace MagLoadProgression;
 
 /// <summary>
-/// User editable settings (mod root: config.json).
+/// User editable settings (mod root: config.jsonc; legacy fallback: config.json).
 /// </summary>
 public sealed class ModConfig
 {
-    public const double DefaultLoadTimeSpeedProgress = 5d;
+    public const double DefaultLoadTimeSpeedProgress = 3d;
 
     [JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
     [JsonPropertyName("loadTimeSpeedProgress")] public double LoadTimeSpeedProgress { get; set; } = DefaultLoadTimeSpeedProgress;
@@ -51,7 +51,7 @@ internal static class ModConfigParser
         }
         catch (JsonException ex)
         {
-            warnings.Add($"config.json is not valid JSON ({ex.Message}); all settings fall back to defaults");
+            warnings.Add($"configuration is not valid JSON ({ex.Message}); all settings fall back to defaults");
             return config;
         }
 
@@ -60,7 +60,7 @@ internal static class ModConfigParser
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                warnings.Add("config.json root must be a JSON object; all settings fall back to defaults");
+                warnings.Add("configuration root must be a JSON object; all settings fall back to defaults");
                 return config;
             }
 
@@ -398,21 +398,40 @@ public class MagLoadProgressionMod : IOnLoad, IOnUpdate
 
     private ModConfig LoadConfig(out List<string> warnings)
     {
-        var path = Path.Combine(_modDir, "config.json");
-        if (!File.Exists(path))
+        warnings = [];
+        var jsoncPath = Path.Combine(_modDir, "config.jsonc");
+        var legacyPath = Path.Combine(_modDir, "config.json");
+
+        string path;
+        if (File.Exists(jsoncPath))
         {
-            warnings = [$"config.json not found at '{path}'; using defaults"];
+            path = jsoncPath;
+            if (File.Exists(legacyPath))
+            {
+                warnings.Add("both config.jsonc and config.json exist; using config.jsonc and ignoring config.json");
+            }
+        }
+        else if (File.Exists(legacyPath))
+        {
+            path = legacyPath;
+        }
+        else
+        {
+            warnings.Add($"neither config.jsonc nor config.json was found in '{_modDir}'; using defaults");
             return new ModConfig();
         }
 
+        var fileName = Path.GetFileName(path);
         try
         {
             var text = File.ReadAllText(path);
-            return ModConfigParser.Parse(text, out warnings);
+            var config = ModConfigParser.Parse(text, out var parseWarnings);
+            warnings.AddRange(parseWarnings);
+            return config;
         }
         catch (Exception ex)
         {
-            warnings = [$"could not read config.json ({ex.GetType().Name}: {ex.Message}); using defaults"];
+            warnings.Add($"could not read {fileName} ({ex.GetType().Name}: {ex.Message}); using defaults");
             return new ModConfig();
         }
     }
@@ -473,7 +492,7 @@ public class MagLoadProgressionMetadata : IModMetadata
     public string Name { get; init; } = "Mag Load Progression";
     public string Author { get; init; } = "白丝小猫娘 <whitesocks_crs@outlook.com>";
     public List<string> Contributors { get; init; } = [];
-    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.1.0");
+    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.2.0");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.0");
     public bool HasPrepatcher { get; init; }
     public List<string> Incompatibilities { get; init; } = [];

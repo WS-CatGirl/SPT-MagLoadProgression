@@ -1,0 +1,28 @@
+// Mag Load Progression 配置 / Configuration — SPT 4.1.6 / EFT 0.16.9.5
+// 启动时读取一次；修改后请重启服务端并重新开局。本文件支持注释与尾逗号。
+// Read once at startup. Restart the server and start a new raid after editing. Comments and trailing commas are allowed.
+{
+  // 总开关；false = 不修改 LoadTimeSpeedProgress，也不写 report.json。
+  // Master switch; false = leave LoadTimeSpeedProgress untouched and write no report.
+  "enabled": true,
+
+  // 每装一发，下一发冷却减少首发的单发冷却 S 的百分比；有效范围 0~60，可填小数。
+  // 0 = 关闭逐发加速；1 = 游戏原版；默认 3（约 20 次后触及 40% 下限，从约第 21 发起）。
+  // 非法值或 >60 会回退为 3 并记录警告。仅对弹匣训练精英生效，且受客户端 40% 下限限制。
+  // Per-round decrement as a percentage of the first-round cooldown S; valid range 0-60, decimals allowed.
+  // 0 = no per-round acceleration; 1 = original game value; default 3 (about 20 decrements to the 40% floor, from about round 21).
+  // Invalid values or values >60 fall back to 3 with a warning. Elite Mag Drills only; the client's 40% floor still applies.
+  "loadTimeSpeedProgress": 3,
+
+  // 运行时守护；true = 每个更新周期检查字段，被其它模组改动时重新写回目标值并记录日志。
+  // 这是自愈，不是锁；重复漂移警告最多每 60 秒记录一次。默认关闭。
+  // Runtime guard; true = check the field on update ticks and re-apply the target if another mod changed it.
+  // Self-healing, not a lock; repeat drift warnings are limited to one every 60 seconds. Off by default.
+  "guardEnabled": false,
+
+  // 是否在启动应用时写入同目录的 report.json（before/after/status 等）；守护重写不会更新报告。
+  // 默认开启。enabled=false 或本项 false 时不写报告。
+  // Write report.json next to the DLL on startup apply (before/after/status, etc.); guard re-applies do not rewrite it.
+  // Default true. No report is written when enabled=false or this option is false.
+  "writeReport": true
+}

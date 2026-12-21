@@ -222,4 +222,4 @@ The coexistence conclusions above come from read-only static inspection of the c
 
 ## License
 
-[MIT](LICENSE) © 2026 白丝小猫娘 <whitesocks_crs@outlook.com>
+[MIT](LICENSE) © 2026 WS-CatGirl (路边一只萝莉控芙芙)

@@ -1,4 +1,4 @@
-// Mag Load Progression 配置 / Configuration — SPT 4.1.6 / EFT 0.16.9.5
+// Mag Load Progression 配置 / Configuration — SPT 5.0.0 / EFT 1.3.5.1.48982
 // 启动时读取一次；修改后请重启服务端并重新开局。本文件支持注释与尾逗号。
 // Read once at startup. Restart the server and start a new raid after editing. Comments and trailing commas are allowed.
 {

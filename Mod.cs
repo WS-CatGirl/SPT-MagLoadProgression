@@ -123,10 +123,13 @@ internal static class ModConfigParser
 /// <summary>
 /// Server-side "Mag Drills elite load progression" tuner.
 ///
-/// Contract verified against SPT 4.1.6 / EFT 0.16.9.5:
+/// Server contract rechecked against SPT 5.0.0 / EFT 1.3.5.1.48982:
 ///   - GlobalTable.Configuration.LoadTimeSpeedProgress is a public finite double with a setter.
 ///   - SPT serialises GlobalTable.Configuration to clients as the globals config node.
-///   - Client EFT.Player+PlayerInventoryController+LoadMagazineProcess applies the field only when
+///
+/// Client formula verified against SPT 4.1.6 / EFT 0.16.9.5 (Mono client). EFT 1.3.5.1 uses IL2CPP,
+/// so these client-side details still need runtime verification on SPT 5.0.0:
+///   - EFT.Player+PlayerInventoryController+LoadMagazineProcess applies the field only when
 ///     MagDrillsLoadProgression (elite) is true:
 ///       _cooldown = Mathf.Clamp(_cooldown - _loadOneAmmoSpeed * p / 100f, _loadOneAmmoSpeed * 40f / 100f, 10f)
 ///     The first round starts at _loadOneAmmoSpeed; each loaded round lowers the next cooldown by p%.
@@ -483,17 +486,17 @@ public class MagLoadProgressionMod : IOnLoad, IOnUpdate
 }
 
 /// <summary>
-/// SPT 4.1.6 does not read package.json for metadata: ModLoader instantiates the single IModMetadata
-/// implementation in the assembly and validates ModGuid/Name/Author/License.
+/// SPT 4.1.6 and 5.0.0 load metadata from the single IModMetadata implementation in the assembly
+/// and validate ModGuid/Name/Author/License/SptVersion.
 /// </summary>
 public class MagLoadProgressionMetadata : IModMetadata
 {
     public string ModGuid { get; init; } = "com.work.magloadprogression";
     public string Name { get; init; } = "Mag Load Progression";
-    public string Author { get; init; } = "WS-CatGirl（路边一只萝莉控芙芙）<whitesocks_crs@outlook.com>";
+    public string Author { get; init; } = "WS-CatGirl（路边一只萝莉控芙芙） <whitesocks_crs@outlook.com>";
     public List<string> Contributors { get; init; } = [];
-    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.2.0");
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.0");
+    public SemanticVersioning.Version Version { get; init; } = SemanticVersioning.Version.Parse("0.3.0");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string> Incompatibilities { get; init; } = [];
     public Dictionary<string, SemanticVersioning.Range> ModDependencies { get; init; } = [];

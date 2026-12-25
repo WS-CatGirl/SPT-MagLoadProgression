@@ -1,12 +1,12 @@
 # Mag Load Progression
 
-适用于 SPT 4.1.6（EFT 0.16.9.5 离线版）的独立**纯服务端**模组：调整“弹匣训练（Mag Drills）”精英技能下，往弹匣里逐发装弹时冷却缩减的速度。
+适用于 SPT 5.0.0（EFT 1.3.5.1.48982 离线版）的独立**纯服务端**模组：调整“弹匣训练（Mag Drills）”精英技能下，往弹匣里逐发装弹时冷却缩减的速度。
 
-当前版本 `0.2.0`，支持 `SPT ~4.1.0`。它是一个服务端 DLL，不需要、也不包含 BepInEx 客户端插件。
+当前版本 `0.3.0`，目标 `SPT ~5.0.0`。它是一个服务端 DLL，不需要、也不包含 BepInEx 客户端插件。服务端接口与离线构建已针对 SPT 5.0.0 更新；客户端已改为 IL2CPP，游戏内行为仍待实机验证。
 
 > **发布方式：仅提供源码。** 本仓库不提供 GitHub Release、预编译 DLL、压缩包或自动安装脚本；请按下文“构建”和“安装”自行生成并手动部署。`bin\Release\` 只是本地构建输出目录，不是发布页上的 Release 资产。
 
-**SVM 兼容性（2026-12-17 复核）**：本机当前 SVM 2.2.3.0 使用 `Normal` 预设时不会修改或覆盖 `LoadTimeSpeedProgress`，因此不影响本模组的调节值；详见下文“共存与覆盖审查”。这是只读静态核查，未启动服务端或进行游戏内实测。
+**兼容性与验证状态（2026-12-25 更新）**：SPT 5.0.0 的客户端已改为 IL2CPP，无法像 4.1.6 那样通过反编译 `Assembly-CSharp.dll` 静态复核逐发公式、40% 下限和“仅精英”条件。本版本的结论来自 SPT 5.0.0 服务端接口检查与离线构建/测试；**尚未启动服务端或进行实机验证**。旧版 0.2.0 的 SVM 2.2.3.0 共存审查针对 4.1.6 环境，当前 5.0.0 环境未安装 SVM；交付前只读复查发现 `user\mods` 中已有并行安装的 NoMagDebuff 0.3.0，它不写入 `LoadTimeSpeedProgress`，详见下文“共存与覆盖审查”。
 
 ## 功能范围
 
@@ -18,6 +18,8 @@
 - 不直接编辑 `SPT_Data/database/globals.json`。重启服务端后，内存中的值会重新从磁盘 `globals.json` 和其他模组逻辑开始计算。
 
 ## 工作原理
+
+SPT 5.0.0 服务端仍将内存里的 `GlobalTable` 作为 `globals` 直接序列化返回；下面的客户端公式和下限来自 SPT 4.1.6 / EFT 0.16.9.5 的静态核查，在 SPT 5.0.0 的 IL2CPP 客户端上尚待实机复核。
 
 记 `p = LoadTimeSpeedProgress`，`S` 为第一发的冷却时间（由 `BaseLoadTime`、`MagDrillsLoadSpeed`、弹匣的 `LoadUnloadModifier` 等算出的 `single`）。精英角色的逐发过程是：
 
@@ -46,14 +48,14 @@
 1. `config.jsonc`（首选，新版默认附带）。它是 UTF-8 JSONC：支持 `//` 行注释、`/* ... */` 块注释和尾随逗号；文件里已经为每个字段写好中英文注释。
 2. `config.json`（旧版兼容回退）。只有目录里没有 `config.jsonc` 时才读取它，方便旧安装保留原有配置。
 
-如果两份文件同时存在，模组**只读取 `config.jsonc` 并忽略 `config.json`**，同时记录一条 `config` 警告：`both config.jsonc and config.json exist; using config.jsonc and ignoring config.json`。如果两份都找不到、或首选文件无法读取，则使用内置默认值（`loadTimeSpeedProgress = 3`）并警告。配置不会自动写回，也没有热重载；修改后要重启服务端并重新开局。
+如果两份文件同时存在，模组**只读取 `config.jsonc` 并忽略 `config.json`**，同时记录一条 `config` 警告：`both config.jsonc and config.json exist; using config.jsonc and ignoring config.json`。如果两份都找不到、或首选文件无法读取，则使用内置默认值（`loadTimeSpeedProgress = 1.5`）并警告。配置不会自动写回，也没有热重载；修改后要重启服务端并重新开局。
 
 > **从 0.1.x 升级**：原来保留的 `config.json` 可以继续用；想使用带注释的新格式时，把它重命名或另存为 `config.jsonc` 再补充注释即可。若两份同时保留，请记住以 `config.jsonc` 为准。
 
 新版附带的 [config.jsonc](config.jsonc) 内容如下（注释与文件一致）：
 
 ```jsonc
-// Mag Load Progression 配置 / Configuration — SPT 4.1.6 / EFT 0.16.9.5
+// Mag Load Progression 配置 / Configuration — SPT 5.0.0 / EFT 1.3.5.1.48982
 // 启动时读取一次；修改后请重启服务端并重新开局。本文件支持注释与尾逗号。
 // Read once at startup. Restart the server and start a new raid after editing. Comments and trailing commas are allowed.
 {
@@ -62,12 +64,12 @@
   "enabled": true,
 
   // 每装一发，下一发冷却减少首发的单发冷却 S 的百分比；有效范围 0~60，可填小数。
-  // 0 = 关闭逐发加速；1 = 游戏原版；默认 3（约 20 次后触及 40% 下限，从约第 21 发起）。
-  // 非法值或 >60 会回退为 3 并记录警告。仅对弹匣训练精英生效，且受客户端 40% 下限限制。
+  // 0 = 关闭逐发加速；1 = 游戏原版；默认 1.5（每发递减 1.5%，约 40 次后触及 40% 下限，从约第 41 发起）。
+  // 非法值或 >60 会回退为 1.5 并记录警告。仅对弹匣训练精英生效，且受客户端 40% 下限限制。
   // Per-round decrement as a percentage of the first-round cooldown S; valid range 0-60, decimals allowed.
-  // 0 = no per-round acceleration; 1 = original game value; default 3 (about 20 decrements to the 40% floor, from about round 21).
-  // Invalid values or values >60 fall back to 3 with a warning. Elite Mag Drills only; the client's 40% floor still applies.
-  "loadTimeSpeedProgress": 3,
+  // 0 = no per-round acceleration; 1 = original game value; default 1.5 (about 40 decrements to the 40% floor, from about round 41).
+  // Invalid values or values >60 fall back to 1.5 with a warning. Elite Mag Drills only; the client's 40% floor still applies.
+  "loadTimeSpeedProgress": 1.5,
 
   // 运行时守护；true = 每个更新周期检查字段，被其它模组改动时重新写回目标值并记录日志。
   // 这是自愈，不是锁；重复漂移警告最多每 60 秒记录一次。默认关闭。
@@ -88,15 +90,15 @@
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `enabled` | 布尔 | `true` | 总开关。`false` 时不改 `LoadTimeSpeedProgress`，即使 `guardEnabled=true` 也不会重应用，并且不写 `report.json`；启动日志仍会记录当前原值。 |
-| `loadTimeSpeedProgress` | 数字 | `3` | 每装一发，下一发冷却减少“第一发冷却 `S`”的百分比；有效范围 `[0, 60]`，小数也允许。`0` 表示关闭逐发加速（字段写成 `0`）；游戏原版值是 `1`；本模组默认采用更温和的 `3`（每发递减 3%）。 |
+| `loadTimeSpeedProgress` | 数字 | `1.5` | 每装一发，下一发冷却减少“第一发冷却 `S`”的百分比；有效范围 `[0, 60]`，小数也允许。`0` 表示关闭逐发加速（字段写成 `0`）；游戏原版值是 `1`；本模组默认是 `1.5`（每发递减 1.5%）。 |
 | `guardEnabled` | 布尔 | `false` | 可选运行时守护。设为 `true` 后，每个服务端更新周期检查字段，发现被改离目标值就重新写回并记录日志；重复漂移警告最多每 60 秒一条。它是自愈，不是锁。 |
 | `writeReport` | 布尔 | `true` | 启用并开始应用时，在同目录写入 `report.json`，记录 `before` / `after`、状态和生效配置。`enabled=false`、本项为 `false` 时不写；守护重写不会更新报告。 |
 
 ### 校验规则
 
-- `loadTimeSpeedProgress` 必须是有限 JSON 数字且在 `[0, 60]`（含端点）；`NaN`、无穷大、字符串、布尔值、`null`、`> 60` 等都会回退为默认值 `3` 并在日志记录 `config` 警告。
+- `loadTimeSpeedProgress` 必须是有限 JSON 数字且在 `[0, 60]`（含端点）；`NaN`、无穷大、字符串、布尔值、`null`、`> 60` 等都会回退为默认值 `1.5` 并在日志记录 `config` 警告。
 - 某个字段无效时，**仅该字段**回退到自己的默认值；其它合法字段仍会生效。未知键警告后忽略。
-- JSONC 中允许 `//`、`/* ... */` 注释和尾随逗号。如果整个文件不是合法 JSON/JSONC、根不是对象，或者文件读取失败，则所有设置回退到默认值（进度为 `3`）并记录警告。
+- JSONC 中允许 `//`、`/* ... */` 注释和尾随逗号。如果整个文件不是合法 JSON/JSONC、根不是对象，或者文件读取失败，则所有设置回退到默认值（进度为 `1.5`）并记录警告。
 - 模组不会改写配置文件；手动编辑 `config.jsonc`（或回退使用的 `config.json`）后重启服务端。旧报告不会被自动删除。
 
 ### 档位参考
@@ -105,13 +107,14 @@
 | --- | --- | --- | --- | --- |
 | `0` | 0% | 不触发 | — | 0% |
 | `1`（游戏原版） | 1% | 60 次 | 约第 61 发 | 14.5% |
+| `1.5`（本模组默认） | 1.5% | 40 次 | 约第 41 发 | 21.8% |
 | `2` | 2% | 30 次 | 约第 31 发 | 29.0% |
-| `3`（本模组默认） | 3% | 20 次 | 约第 21 发 | 39.0% |
+| `3` | 3% | 20 次 | 约第 21 发 | 39.0% |
 | `5` | 5% | 12 次 | 约第 13 发 | 47.0% |
 | `10` | 10% | 6 次 | 约第 7 发 | 53.0% |
 | `60`（范围上限） | 60% | 1 次 | 第 2 发 | 58.0% |
 
-“30 发弹匣约省”是相对于 `p = 0` 的逐发冷却总和估算；默认 `p = 3` 时，装完前 20 发进入下限，从第 21 发开始每发都按 0.4×S 等待。若要更温和的手感可以改成 `2` 或 `1`。
+“30 发弹匣约省”是相对于 `p = 0` 的逐发冷却总和估算；默认 `p = 1.5` 时，装完前 40 发进入下限，从第 41 发开始每发都按 0.4×S 等待。若想更接近游戏原版可以改成 `1`；完全关闭逐发加速则设为 `0`。
 
 ## 构建
 
@@ -135,6 +138,8 @@ dotnet build MagLoadProgression.csproj -c Release -p:SptDir="E:/Escape From Tako
    E:\Escape From Takov\SPT_Runtime\user\mods\MagLoadProgression\
    ```
 
+   SPT 5.0.0 的全新环境中 `SPT_Runtime\user` 可能尚未创建；手动创建上述目录即可，服务端启动时也会创建 `user\mods`。
+
 4. 将以下**必需文件**从 `bin\Release\` 复制到该目录，并确保它们同级：
 
    - `MagLoadProgression.dll`
@@ -142,7 +147,7 @@ dotnet build MagLoadProgression.csproj -c Release -p:SptDir="E:/Escape From Tako
    - `config.jsonc`
 
    `README.md`、`README.en.md`、`LICENSE` 和 `MagLoadProgression.pdb` 可选，不影响运行。旧版的 `config.json` 只是兼容回退文件，新构建不再附带；只有在没有 `config.jsonc` 时才会读取。不要把 `SPT_Runtime` 根目录的 SPT DLL 一起复制；也不需要在 `BepInEx\plugins` 安装任何文件。
-5. 如需调档，编辑模组目录里的 `config.jsonc`（文件内已有注释；默认 `loadTimeSpeedProgress: 3`）。若目录里只有旧版 `config.json`，则继续读取它；两者同时存在时以 `config.jsonc` 为准。模组启动时只读一次配置，不存在热重载。
+5. 如需调档，编辑模组目录里的 `config.jsonc`（文件内已有注释；默认 `loadTimeSpeedProgress: 1.5`）。若目录里只有旧版 `config.json`，则继续读取它；两者同时存在时以 `config.jsonc` 为准。模组启动时只读一次配置，不存在热重载。
 6. 启动 SPT 服务端，确认日志出现 `[MagLoadProgression]` 的 `original=... -> new=...` 行；随后**重新进入战局**让客户端重新获取 globals。
 
 安装后的目录应至少类似：
@@ -158,14 +163,14 @@ MagLoadProgression\
 
 ## 日志与报告
 
-启用并成功读写时，启动日志会同时给出原值、新值、档位说明和守护状态，例如 `p` 从游戏原版的 `1` 调到 `3`：
+启用并成功读写时，启动日志会同时给出原值、新值、档位说明和守护状态，例如 `p` 从游戏原版的 `1` 调到默认的 `1.5`：
 
 ```text
-[MagLoadProgression] GlobalTable.Configuration.LoadTimeSpeedProgress original=1 -> new=3 (applied); per-round decrement 3% of the first-round single-shot cooldown; 40% client floor after about 20 decrements (from about round 21, then it stops decreasing); elite Mag Drills only; applies to all magazines and characters; guardEnabled=false. Restart the server and start a new raid to load this value.
+[MagLoadProgression] GlobalTable.Configuration.LoadTimeSpeedProgress original=1 -> new=1.5 (applied); per-round decrement 1.5% of the first-round single-shot cooldown; 40% client floor after about 40 decrements (from about round 41, then it stops decreasing); elite Mag Drills only; applies to all magazines and characters; guardEnabled=false. Restart the server and start a new raid to load this value.
 [MagLoadProgression] Coexistence: mods that only change other globals fields (for example BaseLoadTime or BaseUnloadTime) do not overwrite LoadTimeSpeedProgress; a mod that writes LoadTimeSpeedProgress after this mod can override it (last writer wins). With guardEnabled=true, later drift is re-applied on an update tick; inspect this log, report.json and search other mods for LoadTimeSpeedProgress.
 ```
 
-若原值已经是 `3`，状态为 `unchanged`；若其它模组已把字段改离目标值，启动时会记录 `before` / `after` 并应用为配置值；若赋值后立即回读不一致，会记录 `mismatch` 警告，提醒可能有其它模组或 setter 钩子覆盖。
+若原值已经是 `1.5`，状态为 `unchanged`；若其它模组已把字段改离目标值，启动时会记录 `before` / `after` 并应用为配置值；若赋值后立即回读不一致，会记录 `mismatch` 警告，提醒可能有其它模组或 setter 钩子覆盖。
 
 `writeReport=true` 时，`report.json` 写在 DLL 同目录，主要字段：
 
@@ -192,27 +197,26 @@ MagLoadProgression\
 
 ## 共存与覆盖审查
 
-2026-12-17 再次对本机当前安装做只读复核（基于当前 DLL、预设与磁盘 globals，未启动服务端）：
+2026-12-24 至 2026-12-25 对当前 SPT 5.0.0 环境做了只读核查（未启动服务端）：
 
-- **SVM（Server Value Modifier）2.2.3.0，DLL SHA-256 `7A142971404A4D84A20D855837EBED1E1E07921B05BA714C9F49B47BE7CFCADB`：** `Loader\loader.json` 当前选择 `Normal`；`Normal.json` 为 `Items.EnableItems=true`、`AmmoLoadSpeed=1`、`AmmoUnLoadSpeed=1`，整个预设不含 `LoadTimeSpeedProgress`。对当前 DLL 的 96 个类型重新扫描 IL 成员引用：`LoadTimeSpeedProgress` 为 0 处；`SVM.OnLoadAsync` 读取 `Items.EnableItems`，`Sections.Items.ItemsSection()` 在这一段只执行 `BaseUnloadTime *= AmmoUnLoadSpeed` 和 `BaseLoadTime *= AmmoLoadSpeed`。SVM 只改内存，不回写 `globals.json`。
-- 重新扫描 `SPT_Runtime\user\mods` 与 `BepInEx\plugins` 下共 **119 个 DLL**（ASCII 和 UTF-16 两种字符串匹配），引用 `LoadTimeSpeedProgress` 的 DLL 为 **0** 个。当前**不存在同字段修改模组**。
-- **对本模组的结论：** 当前 SVM 不会覆盖 `LoadTimeSpeedProgress`，也不会抵消本模组设置的 `p`。SVM 的 `EnableItems=true` 只触发上述基础时间与其它 Items 项处理；`Normal` 下两个倍率都是 1，`BaseLoadTime` / `BaseUnloadTime` 不变。
-- **如果换成非 1 倍率：** `AmmoLoadSpeed ≠ 1` 会缩放 `BaseLoadTime`，也就是同时缩放 `S`、每发递减量 `S×p/100` 和 40% 下限的绝对值 `0.4×S`。这是**叠加**，不是覆盖：本模组对 `LoadTimeSpeedProgress` 的赋值仍独立生效。磁盘 `globals.json` 当前为 `BaseLoadTime=0.85`、`BaseUnloadTime=0.3`、`LoadTimeSpeedProgress=1`。
-- 修改其它 globals 字段的模组与 `LoadTimeSpeedProgress` 是字段级无冲突。NoMagDebuff 修改的是弹匣模板 `LoadUnloadModifier`，也不改这个字段。
+- 初始只读核查时 `SPT_Runtime\user` 尚不存在；交付前再次只读复查发现 `user\mods` 中已有另行安装的 **NoMagDebuff 0.3.0**（DLL SHA-256 `99950390AAA5EBB72892226C092D6F62A375B65BE6D9BD68CA58A68D7D83C5AC`），未安装 SVM 或其它服务端模组。NoMagDebuff 的 DLL 不含 `LoadTimeSpeedProgress` 字段引用；按其说明，它只清弹匣模板的 `LoadUnloadModifier` / `CheckTimeModifier` 与弹匣负人机工效，不写入 globals，因此当前没有已知的同字段竞争者。磁盘 `globals.json` 为 `BaseLoadTime=0.85`、`BaseUnloadTime=0.3`、`LoadTimeSpeedProgress=1`。
+- **历史记录（仅适用于旧环境）：** 0.2.0 文档曾记录 SPT 4.1.6 + 本机 SVM 2.2.3.0 的只读审查结果：`Normal` 预设的 `Items.EnableItems=true`、`AmmoLoadSpeed=1`、`AmmoUnLoadSpeed=1`，SVM 只修改 `BaseLoadTime` / `BaseUnloadTime`，不引用 `LoadTimeSpeedProgress`。该审查针对旧 4.1.6 环境，当前 SPT 5.0.0 环境没有安装 SVM，未重新实测。
+- 通用规则：只修改其它 globals 字段（例如 `BaseLoadTime`、`BaseUnloadTime`）的模组不会覆盖 `LoadTimeSpeedProgress`。其中缩放 `BaseLoadTime` 会同时缩放第一发冷却 `S`、每发递减量 `S×p/100` 与 40% 下限的绝对值 `0.4×S`，这属于叠加效果，不是覆盖。
+- 如果以后有模组在 `OnLoad` 或 `OnUpdate` 中写入 `LoadTimeSpeedProgress`，后写入者可能覆盖先写入者；本模组只在 `OnLoad` 时应用一次，默认 `guardEnabled=false`。把 `guardEnabled` 设为 `true` 可在后续更新周期自愈并记录警告，但不能阻止对方再次写入。
 
 ### 如果将来发现同字段模组
 
 - 风险是“后写入者覆盖先写入者”。本模组只在自身 `OnLoad` 时检查原值并应用配置，默认不加守护；如果对方随后写入，对方的值可能覆盖本模组。可以把 `guardEnabled` 设为 `true` 让本模组在下一次更新时自愈并打印警告，或调整/移除冲突模组。
 - 检查方法：查看服务端启动日志中本模组的 `original` / `new`、是否出现 `mismatch` 或守护 `drift detected` 警告以及 `report.json`；在冲突模组的 DLL 或源码中搜索 `LoadTimeSpeedProgress`，查看其是在 `OnLoad` 的前后写入还是 `OnUpdate` 持续写入。
 
-以上共存结论来自本机当前 DLL、预设与 `globals.json` 的只读静态核查。本次交付没有启动服务端、没有安装到游戏目录，也没有实测带 SVM 的运行时响应；“SVM 启用时不被覆盖”的结论是代码层面的论证（已确认 `Items.EnableItems=true`），不是实测结果。若 SVM 或其它模组以后更新并开始写入 `LoadTimeSpeedProgress`，请按上一节检查，并考虑开启可选守护。
+以上是对当前 SPT 5.0.0 环境的只读静态检查；没有启动服务端、安装模组或实测任何共存场景。NoMagDebuff 在 5.0.0 下与本模组的字段级兼容结论来自 DLL/文档检查，不是运行时实测。若之后安装 SVM 或其它模组，请按上一节重新检查，不要直接沿用旧 4.1.6 环境的结论。
 
 ## 限制
 
 - 纯服务端只改“客户端从服务端拿到的 globals 值”。若客户端侧有其它插件在本地强制设置或缓存 `GlobalConfiguration.LoadTimeSpeedProgress`，本模组不会修改它；请用本模组的启动日志和 `report.json` 判断服务端值。
 - 无法突破 40% 下限、无法让非精英生效、无法改变卸弹；这些是客户端逻辑。若要突破限制，需要另行设计并明确授权客户端 Harmony 补丁，本版本不包含。
 - 不处理弹匣 Debuff，也不修改 `BaseLoadTime`、`BaseUnloadTime`、`MagDrillsLoadSpeed`、`MagDrillsUnloadSpeed`、弹匣模板 `LoadUnloadModifier` 或任何其它 globals 字段。
-- 目标是 SPT `~4.1.0` / 客户端 EFT 0.16.9.5；更新客户端或 SPT 后请先复核反编译公式与字段签名。
+- 目标为 SPT `~5.0.0` / 客户端 EFT 1.3.5.1.48982。SPT 5.0.0 改用 IL2CPP 后无法用旧的 `Assembly-CSharp.dll` 反编译方式复核客户端公式、40% 下限或精英条件；请以实机测试为准，若发现行为变化请反馈。
 
 ## 回滚 / 卸载
 

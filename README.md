@@ -48,7 +48,7 @@ SPT 5.0.0 服务端仍将内存里的 `GlobalTable` 作为 `globals` 直接序�
 1. `config.jsonc`（首选，新版默认附带）。它是 UTF-8 JSONC：支持 `//` 行注释、`/* ... */` 块注释和尾随逗号；文件里已经为每个字段写好中英文注释。
 2. `config.json`（旧版兼容回退）。只有目录里没有 `config.jsonc` 时才读取它，方便旧安装保留原有配置。
 
-如果两份文件同时存在，模组**只读取 `config.jsonc` 并忽略 `config.json`**，同时记录一条 `config` 警告：`both config.jsonc and config.json exist; using config.jsonc and ignoring config.json`。如果两份都找不到、或首选文件无法读取，则使用内置默认值（`loadTimeSpeedProgress = 3`）并警告。配置不会自动写回，也没有热重载；修改后要重启服务端并重新开局。
+如果两份文件同时存在，模组**只读取 `config.jsonc` 并忽略 `config.json`**，同时记录一条 `config` 警告：`both config.jsonc and config.json exist; using config.jsonc and ignoring config.json`。如果两份都找不到、或首选文件无法读取，则使用内置默认值（`loadTimeSpeedProgress = 1.5`）并警告。配置不会自动写回，也没有热重载；修改后要重启服务端并重新开局。
 
 > **从 0.1.x 升级**：原来保留的 `config.json` 可以继续用；想使用带注释的新格式时，把它重命名或另存为 `config.jsonc` 再补充注释即可。若两份同时保留，请记住以 `config.jsonc` 为准。
 
@@ -64,12 +64,12 @@ SPT 5.0.0 服务端仍将内存里的 `GlobalTable` 作为 `globals` 直接序�
   "enabled": true,
 
   // 每装一发，下一发冷却减少首发的单发冷却 S 的百分比；有效范围 0~60，可填小数。
-  // 0 = 关闭逐发加速；1 = 游戏原版；默认 3（约 20 次后触及 40% 下限，从约第 21 发起）。
-  // 非法值或 >60 会回退为 3 并记录警告。仅对弹匣训练精英生效，且受客户端 40% 下限限制。
+  // 0 = 关闭逐发加速；1 = 游戏原版；默认 1.5（每发递减 1.5%，约 40 次后触及 40% 下限，从约第 41 发起）。
+  // 非法值或 >60 会回退为 1.5 并记录警告。仅对弹匣训练精英生效，且受客户端 40% 下限限制。
   // Per-round decrement as a percentage of the first-round cooldown S; valid range 0-60, decimals allowed.
-  // 0 = no per-round acceleration; 1 = original game value; default 3 (about 20 decrements to the 40% floor, from about round 21).
-  // Invalid values or values >60 fall back to 3 with a warning. Elite Mag Drills only; the client's 40% floor still applies.
-  "loadTimeSpeedProgress": 3,
+  // 0 = no per-round acceleration; 1 = original game value; default 1.5 (about 40 decrements to the 40% floor, from about round 41).
+  // Invalid values or values >60 fall back to 1.5 with a warning. Elite Mag Drills only; the client's 40% floor still applies.
+  "loadTimeSpeedProgress": 1.5,
 
   // 运行时守护；true = 每个更新周期检查字段，被其它模组改动时重新写回目标值并记录日志。
   // 这是自愈，不是锁；重复漂移警告最多每 60 秒记录一次。默认关闭。
@@ -90,15 +90,15 @@ SPT 5.0.0 服务端仍将内存里的 `GlobalTable` 作为 `globals` 直接序�
 | 字段 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `enabled` | 布尔 | `true` | 总开关。`false` 时不改 `LoadTimeSpeedProgress`，即使 `guardEnabled=true` 也不会重应用，并且不写 `report.json`；启动日志仍会记录当前原值。 |
-| `loadTimeSpeedProgress` | 数字 | `3` | 每装一发，下一发冷却减少“第一发冷却 `S`”的百分比；有效范围 `[0, 60]`，小数也允许。`0` 表示关闭逐发加速（字段写成 `0`）；游戏原版值是 `1`；本模组默认采用更温和的 `3`（每发递减 3%）。 |
+| `loadTimeSpeedProgress` | 数字 | `1.5` | 每装一发，下一发冷却减少“第一发冷却 `S`”的百分比；有效范围 `[0, 60]`，小数也允许。`0` 表示关闭逐发加速（字段写成 `0`）；游戏原版值是 `1`；本模组默认是 `1.5`（每发递减 1.5%）。 |
 | `guardEnabled` | 布尔 | `false` | 可选运行时守护。设为 `true` 后，每个服务端更新周期检查字段，发现被改离目标值就重新写回并记录日志；重复漂移警告最多每 60 秒一条。它是自愈，不是锁。 |
 | `writeReport` | 布尔 | `true` | 启用并开始应用时，在同目录写入 `report.json`，记录 `before` / `after`、状态和生效配置。`enabled=false`、本项为 `false` 时不写；守护重写不会更新报告。 |
 
 ### 校验规则
 
-- `loadTimeSpeedProgress` 必须是有限 JSON 数字且在 `[0, 60]`（含端点）；`NaN`、无穷大、字符串、布尔值、`null`、`> 60` 等都会回退为默认值 `3` 并在日志记录 `config` 警告。
+- `loadTimeSpeedProgress` 必须是有限 JSON 数字且在 `[0, 60]`（含端点）；`NaN`、无穷大、字符串、布尔值、`null`、`> 60` 等都会回退为默认值 `1.5` 并在日志记录 `config` 警告。
 - 某个字段无效时，**仅该字段**回退到自己的默认值；其它合法字段仍会生效。未知键警告后忽略。
-- JSONC 中允许 `//`、`/* ... */` 注释和尾随逗号。如果整个文件不是合法 JSON/JSONC、根不是对象，或者文件读取失败，则所有设置回退到默认值（进度为 `3`）并记录警告。
+- JSONC 中允许 `//`、`/* ... */` 注释和尾随逗号。如果整个文件不是合法 JSON/JSONC、根不是对象，或者文件读取失败，则所有设置回退到默认值（进度为 `1.5`）并记录警告。
 - 模组不会改写配置文件；手动编辑 `config.jsonc`（或回退使用的 `config.json`）后重启服务端。旧报告不会被自动删除。
 
 ### 档位参考
@@ -107,13 +107,14 @@ SPT 5.0.0 服务端仍将内存里的 `GlobalTable` 作为 `globals` 直接序�
 | --- | --- | --- | --- | --- |
 | `0` | 0% | 不触发 | — | 0% |
 | `1`（游戏原版） | 1% | 60 次 | 约第 61 发 | 14.5% |
+| `1.5`（本模组默认） | 1.5% | 40 次 | 约第 41 发 | 21.8% |
 | `2` | 2% | 30 次 | 约第 31 发 | 29.0% |
-| `3`（本模组默认） | 3% | 20 次 | 约第 21 发 | 39.0% |
+| `3` | 3% | 20 次 | 约第 21 发 | 39.0% |
 | `5` | 5% | 12 次 | 约第 13 发 | 47.0% |
 | `10` | 10% | 6 次 | 约第 7 发 | 53.0% |
 | `60`（范围上限） | 60% | 1 次 | 第 2 发 | 58.0% |
 
-“30 发弹匣约省”是相对于 `p = 0` 的逐发冷却总和估算；默认 `p = 3` 时，装完前 20 发进入下限，从第 21 发开始每发都按 0.4×S 等待。若要更温和的手感可以改成 `2` 或 `1`。
+“30 发弹匣约省”是相对于 `p = 0` 的逐发冷却总和估算；默认 `p = 1.5` 时，装完前 40 发进入下限，从第 41 发开始每发都按 0.4×S 等待。若想更接近游戏原版可以改成 `1`；完全关闭逐发加速则设为 `0`。
 
 ## 构建
 
@@ -146,7 +147,7 @@ dotnet build MagLoadProgression.csproj -c Release -p:SptDir="E:/Escape From Tako
    - `config.jsonc`
 
    `README.md`、`README.en.md`、`LICENSE` 和 `MagLoadProgression.pdb` 可选，不影响运行。旧版的 `config.json` 只是兼容回退文件，新构建不再附带；只有在没有 `config.jsonc` 时才会读取。不要把 `SPT_Runtime` 根目录的 SPT DLL 一起复制；也不需要在 `BepInEx\plugins` 安装任何文件。
-5. 如需调档，编辑模组目录里的 `config.jsonc`（文件内已有注释；默认 `loadTimeSpeedProgress: 3`）。若目录里只有旧版 `config.json`，则继续读取它；两者同时存在时以 `config.jsonc` 为准。模组启动时只读一次配置，不存在热重载。
+5. 如需调档，编辑模组目录里的 `config.jsonc`（文件内已有注释；默认 `loadTimeSpeedProgress: 1.5`）。若目录里只有旧版 `config.json`，则继续读取它；两者同时存在时以 `config.jsonc` 为准。模组启动时只读一次配置，不存在热重载。
 6. 启动 SPT 服务端，确认日志出现 `[MagLoadProgression]` 的 `original=... -> new=...` 行；随后**重新进入战局**让客户端重新获取 globals。
 
 安装后的目录应至少类似：
@@ -162,14 +163,14 @@ MagLoadProgression\
 
 ## 日志与报告
 
-启用并成功读写时，启动日志会同时给出原值、新值、档位说明和守护状态，例如 `p` 从游戏原版的 `1` 调到 `3`：
+启用并成功读写时，启动日志会同时给出原值、新值、档位说明和守护状态，例如 `p` 从游戏原版的 `1` 调到默认的 `1.5`：
 
 ```text
-[MagLoadProgression] GlobalTable.Configuration.LoadTimeSpeedProgress original=1 -> new=3 (applied); per-round decrement 3% of the first-round single-shot cooldown; 40% client floor after about 20 decrements (from about round 21, then it stops decreasing); elite Mag Drills only; applies to all magazines and characters; guardEnabled=false. Restart the server and start a new raid to load this value.
+[MagLoadProgression] GlobalTable.Configuration.LoadTimeSpeedProgress original=1 -> new=1.5 (applied); per-round decrement 1.5% of the first-round single-shot cooldown; 40% client floor after about 40 decrements (from about round 41, then it stops decreasing); elite Mag Drills only; applies to all magazines and characters; guardEnabled=false. Restart the server and start a new raid to load this value.
 [MagLoadProgression] Coexistence: mods that only change other globals fields (for example BaseLoadTime or BaseUnloadTime) do not overwrite LoadTimeSpeedProgress; a mod that writes LoadTimeSpeedProgress after this mod can override it (last writer wins). With guardEnabled=true, later drift is re-applied on an update tick; inspect this log, report.json and search other mods for LoadTimeSpeedProgress.
 ```
 
-若原值已经是 `3`，状态为 `unchanged`；若其它模组已把字段改离目标值，启动时会记录 `before` / `after` 并应用为配置值；若赋值后立即回读不一致，会记录 `mismatch` 警告，提醒可能有其它模组或 setter 钩子覆盖。
+若原值已经是 `1.5`，状态为 `unchanged`；若其它模组已把字段改离目标值，启动时会记录 `before` / `after` 并应用为配置值；若赋值后立即回读不一致，会记录 `mismatch` 警告，提醒可能有其它模组或 setter 钩子覆盖。
 
 `writeReport=true` 时，`report.json` 写在 DLL 同目录，主要字段：
 

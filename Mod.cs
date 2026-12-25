@@ -18,7 +18,7 @@ namespace MagLoadProgression;
 /// </summary>
 public sealed class ModConfig
 {
-    public const double DefaultLoadTimeSpeedProgress = 3d;
+    public const double DefaultLoadTimeSpeedProgress = 1.5d;
 
     [JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
     [JsonPropertyName("loadTimeSpeedProgress")] public double LoadTimeSpeedProgress { get; set; } = DefaultLoadTimeSpeedProgress;

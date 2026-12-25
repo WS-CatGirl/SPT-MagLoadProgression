@@ -48,7 +48,7 @@ The mod reads configuration once at startup, looking next to the DLL in this ord
 1. `config.jsonc` (preferred; shipped by default). It is UTF-8 JSONC: `//` line comments, `/* ... */` block comments, and trailing commas are accepted. The file already contains bilingual comments for every field.
 2. `config.json` (legacy fallback). Only read when `config.jsonc` is absent, so older installations can keep their existing settings.
 
-If both files exist, the mod **reads only `config.jsonc` and ignores `config.json`**, and logs this `config` warning: `both config.jsonc and config.json exist; using config.jsonc and ignoring config.json`. If neither file exists or the preferred file cannot be read, built-in defaults apply (`loadTimeSpeedProgress = 3`) with a warning. The config is never rewritten and there is no hot reload: restart the server and start a new raid after editing.
+If both files exist, the mod **reads only `config.jsonc` and ignores `config.json`**, and logs this `config` warning: `both config.jsonc and config.json exist; using config.jsonc and ignoring config.json`. If neither file exists or the preferred file cannot be read, built-in defaults apply (`loadTimeSpeedProgress = 1.5`) with a warning. The config is never rewritten and there is no hot reload: restart the server and start a new raid after editing.
 
 > **Upgrading from 0.1.x:** an existing `config.json` keeps working. To use the commented format, rename/save it as `config.jsonc` and add comments. If both files exist, the `.jsonc` file wins.
 
@@ -64,12 +64,12 @@ The bundled [config.jsonc](config.jsonc) is shown below (comments match the file
   "enabled": true,
 
   // 每装一发，下一发冷却减少首发的单发冷却 S 的百分比；有效范围 0~60，可填小数。
-  // 0 = 关闭逐发加速；1 = 游戏原版；默认 3（约 20 次后触及 40% 下限，从约第 21 发起）。
-  // 非法值或 >60 会回退为 3 并记录警告。仅对弹匣训练精英生效，且受客户端 40% 下限限制。
+  // 0 = 关闭逐发加速；1 = 游戏原版；默认 1.5（每发递减 1.5%，约 40 次后触及 40% 下限，从约第 41 发起）。
+  // 非法值或 >60 会回退为 1.5 并记录警告。仅对弹匣训练精英生效，且受客户端 40% 下限限制。
   // Per-round decrement as a percentage of the first-round cooldown S; valid range 0-60, decimals allowed.
-  // 0 = no per-round acceleration; 1 = original game value; default 3 (about 20 decrements to the 40% floor, from about round 21).
-  // Invalid values or values >60 fall back to 3 with a warning. Elite Mag Drills only; the client's 40% floor still applies.
-  "loadTimeSpeedProgress": 3,
+  // 0 = no per-round acceleration; 1 = original game value; default 1.5 (about 40 decrements to the 40% floor, from about round 41).
+  // Invalid values or values >60 fall back to 1.5 with a warning. Elite Mag Drills only; the client's 40% floor still applies.
+  "loadTimeSpeedProgress": 1.5,
 
   // 运行时守护；true = 每个更新周期检查字段，被其它模组改动时重新写回目标值并记录日志。
   // 这是自愈，不是锁；重复漂移警告最多每 60 秒记录一次。默认关闭。
@@ -90,15 +90,15 @@ The bundled [config.jsonc](config.jsonc) is shown below (comments match the file
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `enabled` | boolean | `true` | Master switch. When `false`, the mod does not change `LoadTimeSpeedProgress`, does not re-apply even if `guardEnabled=true`, and writes no `report.json`; the startup log still records the current value. |
-| `loadTimeSpeedProgress` | number | `3` | Per-round decrement as a percentage of the first-round cooldown `S`; valid range `[0, 60]`, decimals allowed. `0` disables per-round acceleration (the field is written as `0`); the original game value is `1`; this mod defaults to the gentler `3` (a 3% decrement per round). |
+| `loadTimeSpeedProgress` | number | `1.5` | Per-round decrement as a percentage of the first-round cooldown `S`; valid range `[0, 60]`, decimals allowed. `0` disables per-round acceleration (the field is written as `0`); the original game value is `1`; this mod defaults to `1.5` (a 1.5% decrement per round). |
 | `guardEnabled` | boolean | `false` | Optional runtime guard. When `true`, each server update tick checks the field and writes the target back with a log entry if it drifted; repeat drift warnings are limited to one every 60 seconds. This is self-healing, not a lock. |
 | `writeReport` | boolean | `true` | When enabled and applying, writes `report.json` next to the DLL with startup `before` / `after`, status, and effective config. No report is written when `enabled=false` or this option is `false`; guard re-applies do not update the report. |
 
 ### Validation
 
-- `loadTimeSpeedProgress` must be a finite JSON number in `[0, 60]` inclusive; `NaN`, infinity, strings, booleans, `null`, values above `60`, and similar invalid inputs fall back to the default `3` with a `config` warning in the log.
+- `loadTimeSpeedProgress` must be a finite JSON number in `[0, 60]` inclusive; `NaN`, infinity, strings, booleans, `null`, values above `60`, and similar invalid inputs fall back to the default `1.5` with a `config` warning in the log.
 - When one field is invalid, **only that field** falls back to its default; other valid fields still apply. Unknown keys are warned about and ignored.
-- JSONC accepts `//` and `/* ... */` comments and trailing commas. If the whole file is not valid JSON/JSONC, its root is not an object, or the file cannot be read, every setting falls back to its default (progress `3`) with a warning.
+- JSONC accepts `//` and `/* ... */` comments and trailing commas. If the whole file is not valid JSON/JSONC, its root is not an object, or the file cannot be read, every setting falls back to its default (progress `1.5`) with a warning.
 - The mod never rewrites its config file; edit `config.jsonc` (or the fallback `config.json`) by hand and restart the server. Old reports are not deleted automatically.
 
 ### Tier reference
@@ -107,13 +107,14 @@ The bundled [config.jsonc](config.jsonc) is shown below (comments match the file
 | --- | --- | --- | --- | --- |
 | `0` | 0% | never | — | 0% |
 | `1` (game default) | 1% | 60 | about round 61 | 14.5% |
+| `1.5` (this mod's default) | 1.5% | 40 | about round 41 | 21.8% |
 | `2` | 2% | 30 | about round 31 | 29.0% |
-| `3` (this mod's default) | 3% | 20 | about round 21 | 39.0% |
+| `3` | 3% | 20 | about round 21 | 39.0% |
 | `5` | 5% | 12 | about round 13 | 47.0% |
 | `10` | 10% | 6 | about round 7 | 53.0% |
 | `60` (upper bound) | 60% | 1 | round 2 | 58.0% |
 
-The last column estimates cooldown-timer savings relative to `p = 0`. With the default `p = 3`, a 30-round magazine reaches the floor after 20 rounds and each later round (from round 21) waits `0.4 × S`. Use `2` or `1` for a gentler change.
+The last column estimates cooldown-timer savings relative to `p = 0`. With the default `p = 1.5`, a 30-round magazine reaches the floor after 40 rounds and each later round (from round 41) waits `0.4 × S`. Use `1` for a value closer to the game default; `0` disables per-round acceleration entirely.
 
 ## Build
 
@@ -146,7 +147,7 @@ This project has **no prebuilt Release** and **no automatic installer**. Build i
    - `config.jsonc`
 
    `README.md`, `README.en.md`, `LICENSE`, and `MagLoadProgression.pdb` are optional and are not needed at runtime. A legacy `config.json` is only a compatibility fallback and is no longer shipped by the build; it is read only when `config.jsonc` is absent. Do not copy the SPT server DLLs from the `SPT_Runtime` root, and do not install anything under `BepInEx\plugins`.
-5. To change the tier, edit `config.jsonc` inside the mod directory (it already contains comments; the default is `loadTimeSpeedProgress: 3`). If the directory only contains a legacy `config.json`, that file is still read; when both exist, `config.jsonc` wins. The mod reads its config once at startup; hot reload is not supported.
+5. To change the tier, edit `config.jsonc` inside the mod directory (it already contains comments; the default is `loadTimeSpeedProgress: 1.5`). If the directory only contains a legacy `config.json`, that file is still read; when both exist, `config.jsonc` wins. The mod reads its config once at startup; hot reload is not supported.
 6. Start the SPT server and check for the `[MagLoadProgression]` startup line with `original=... -> new=...`. Then **enter a new raid** so the client fetches globals again.
 
 The installed directory should contain at least:
@@ -162,14 +163,14 @@ To update, stop the server, replace `MagLoadProgression.dll` (and other files re
 
 ## Logs and report
 
-On a successful startup read/write, the log shows the original value, the new value and the tier summary. For example, changing the game-default `1` to `3`:
+On a successful startup read/write, the log shows the original value, the new value and the tier summary. For example, changing the game-default `1` to the default `1.5`:
 
 ```text
-[MagLoadProgression] GlobalTable.Configuration.LoadTimeSpeedProgress original=1 -> new=3 (applied); per-round decrement 3% of the first-round single-shot cooldown; 40% client floor after about 20 decrements (from about round 21, then it stops decreasing); elite Mag Drills only; applies to all magazines and characters; guardEnabled=false. Restart the server and start a new raid to load this value.
+[MagLoadProgression] GlobalTable.Configuration.LoadTimeSpeedProgress original=1 -> new=1.5 (applied); per-round decrement 1.5% of the first-round single-shot cooldown; 40% client floor after about 40 decrements (from about round 41, then it stops decreasing); elite Mag Drills only; applies to all magazines and characters; guardEnabled=false. Restart the server and start a new raid to load this value.
 [MagLoadProgression] Coexistence: mods that only change other globals fields (for example BaseLoadTime or BaseUnloadTime) do not overwrite LoadTimeSpeedProgress; a mod that writes LoadTimeSpeedProgress after this mod can override it (last writer wins). With guardEnabled=true, later drift is re-applied on an update tick; inspect this log, report.json and search other mods for LoadTimeSpeedProgress.
 ```
 
-If the original value is already `3`, the status is `unchanged`. If another mod changed the field away from the configured target, startup records `before` / `after` and applies the configured value. If the value read back right after assignment differs, a `mismatch` warning notes that another mod or setter hook may have overwritten it.
+If the original value is already `1.5`, the status is `unchanged`. If another mod changed the field away from the configured target, startup records `before` / `after` and applies the configured value. If the value read back right after assignment differs, a `mismatch` warning notes that another mod or setter hook may have overwritten it.
 
 With `writeReport=true`, `report.json` is written next to the DLL. Main fields:
 
